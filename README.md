@@ -4,6 +4,9 @@
 
 - 위젯: 코스피 · 코스닥 · 원·달러 · S&P 500 · 나스닥 · 오늘 경보 · 주의
 - 위젯을 누르면 앱이 열리고, 신호 줄을 누르면 그 알림의 화면으로 간다
+- 관심 종목 위젯(작게 3 · 중간 6 · 크게 10종목, 잠금 화면 3 · 한 줄 2): 앱을 열었다 닫으면 앱의 관심 종목을 따라간다.
+  위젯 편집에서 「그룹 이름」을 넣으면 그 관심 그룹만, 「종목 코드」(예: `005930, AAPL`)를 넣으면 그 종목만 보인다.
+  앱 → 위젯 칸(App Group)은 서명 도구가 이름을 바꿔도 찾아 쓰지만, 칸이 안 열리는 서명이면 「종목 코드」로만 쓴다.
 
 ## 받기
 
@@ -17,7 +20,7 @@ https://github.com/0101-commits/ecom-ios/releases/download/latest/source.json
 
 ## 만드는 법
 
-Mac 없이 GitHub 의 클라우드 Mac 이 만든다(`.github/workflows/build.yml`). `main` 에 올리면 10분 안에 새 `Ecom.ipa` 가 릴리스에 올라간다.
+Mac 없이 GitHub 의 클라우드 Mac 이 만든다(`.github/workflows/build.yml`). `main` 에 올리면 10분 안에 새 `Ecom.ipa` 가 릴리스에 올라간다. PR(가지)은 빌드만 하고 릴리스는 바꾸지 않는다 — 빌드 결과(`Ecom-ipa`)는 Actions 작업 결과에서 받는다.
 
 ## 알아 둘 것
 
