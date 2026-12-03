@@ -1,10 +1,12 @@
 import UIKit
 import SwiftUI
 import WebKit
+import WidgetKit
 
 @main
 struct EcomApp: App {
     @StateObject private var web = WebModel()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
@@ -17,6 +19,10 @@ struct EcomApp: App {
             }
             .onOpenURL { url in
                 web.load(EcomLinks.siteURL(fromDeepLink: url))
+            }
+            // 앱을 떠날 때 관심 목록을 위젯 칸에 넘긴다(화면 안에서 담고 빼도 페이지가 다시 열리지 않아서).
+            .onChange(of: phase) { _, now in
+                if now != .active { web.shareWatch() }
             }
         }
     }
@@ -134,6 +140,23 @@ final class WebModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDele
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         failed = false
+        shareWatch()
+    }
+
+    /// 웹 화면의 관심 목록 · 그룹 → 위젯 칸(WatchShare). 바뀌었을 때만 쓰고 관심 위젯을 다시 그리게 한다.
+    /// 칸이 안 열리면(서명에 App Group 이 없음) 아무것도 하지 않는다 — 위젯은 「종목 코드」 설정으로 쓴다.
+    func shareWatch() {
+        guard EcomLinks.isSite(webView.url) else { return }
+        webView.evaluateJavaScript(WatchShare.readScript) { result, _ in
+            struct Raw: Decodable { let watch: [String]; let groups: [WatchShare.Group] }
+            guard let text = result as? String, let data = text.data(using: .utf8),
+                  let raw = try? JSONDecoder().decode(Raw.self, from: data) else { return }
+            let old = WatchShare.load()
+            if old?.watch == raw.watch && old?.groups == raw.groups { return }
+            if WatchShare.save(.init(watch: raw.watch, groups: raw.groups, savedAt: Date())) {
+                WidgetCenter.shared.reloadTimelines(ofKind: WatchShare.widgetKind)
+            }
+        }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
