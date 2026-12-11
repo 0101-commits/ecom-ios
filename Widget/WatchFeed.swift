@@ -47,15 +47,15 @@ enum WatchFeed {
             .filter { WatchShare.isStock($0) }
         if !typed.isEmpty { return ("관심", unique(typed), nil) }
         guard let shared = WatchShare.load() else {
-            return ("관심", [], "위젯을 길게 눌러 「위젯 편집」에서 종목 코드를 넣으세요. 앱을 한 번 열면 관심 종목을 따라갑니다.")
+            return ("관심", [], "위젯을 길게 눌러 「위젯 편집」에서 종목 코드를 넣으세요. 앱을 한 번 열면 앱의 관심 종목을 보여 줍니다.")
         }
         let g = (group ?? "").trimmingCharacters(in: .whitespaces)
         if !g.isEmpty {
             guard let found = shared.groups.first(where: { $0.name == g }) else {
-                return (g, [], "앱에 「\(g)」 그룹이 없습니다. 위젯 편집에서 그룹 이름을 확인하세요.")
+                return (g, [], "앱에 「\(g)」 관심 그룹이 없습니다. 「위젯 편집」에서 관심 그룹 이름을 확인하세요.")
             }
             let ids = unique(found.ids.filter(WatchShare.isStock))
-            return (g, ids, ids.isEmpty ? "이 그룹에 종목이 없습니다." : nil)
+            return (g, ids, ids.isEmpty ? "이 관심 그룹에 종목이 없습니다." : nil)
         }
         let ids = unique(shared.watch.filter(WatchShare.isStock))
         return ("관심", ids, ids.isEmpty ? "앱에서 관심 종목을 담으면 여기에 보입니다." : nil)

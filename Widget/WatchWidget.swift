@@ -9,10 +9,10 @@ struct WatchConfig: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "관심 종목"
     static var description = IntentDescription("관심 종목이나 관심 그룹의 시세를 봅니다.")
 
-    @Parameter(title: "그룹 이름", description: "앱에서 만든 관심 그룹 이름. 비우면 관심 종목 전체.")
+    @Parameter(title: "관심 그룹", description: "앱에서 만든 관심 그룹 이름입니다. 비우면 관심 종목 전체를 봅니다.")
     var group: String?
 
-    @Parameter(title: "종목 코드", description: "쉼표로 구분(예: 005930, AAPL). 넣으면 관심 목록 대신 이것을 봅니다.")
+    @Parameter(title: "종목 코드", description: "종목 코드를 쉼표로 구분해 넣습니다(예: 005930, AAPL). 넣으면 관심 종목 대신 이 종목을 봅니다.")
     var codes: String?
 }
 
@@ -50,7 +50,7 @@ struct WatchWidget: Widget {
                 }
         }
         .configurationDisplayName("ecom 관심 종목")
-        .description("관심 종목 · 관심 그룹의 현재가와 등락률")
+        .description("관심 종목이나 관심 그룹의 현재가와 등락률")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
     }
 }
