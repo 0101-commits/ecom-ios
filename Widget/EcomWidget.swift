@@ -55,7 +55,7 @@ struct MarketWidget: Widget {
                 }
         }
         .configurationDisplayName("ecom 시세")
-        .description("코스피 · 코스닥 · 원·달러 · 미국 지수와 오늘 경보 · 주의")
+        .description("코스피, 코스닥, 원·달러, 미국 지수와 오늘 경보, 주의")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }

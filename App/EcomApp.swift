@@ -34,7 +34,7 @@ struct OfflineView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            Text("ecom 에 연결하지 못했습니다")
+            Text("ecom에 연결하지 못했습니다")
                 .font(.headline)
             Text("인터넷 연결을 확인한 뒤 다시 시도해 주세요.")
                 .font(.subheadline)
