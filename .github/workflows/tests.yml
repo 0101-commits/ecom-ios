@@ -1,0 +1,20 @@
+name: Tests
+
+# 위젯 규칙 시험(Package.swift · Tests/) — 휴장일 날짜 꼬리표 · 홈 묶음 읽기 · 갱신 시각.
+# 앱 · 위젯 빌드는 build.yml(클라우드 Mac)이 main 에서 같은 시험을 먼저 돌리고 만든다.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: swift:6.0
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: 위젯 규칙 시험
+        run: swift --version && swift test
