@@ -28,8 +28,12 @@ struct MarketProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<MarketEntry>) -> Void) {
         Task {
             let snap = await MarketFeed.load()
-            let entry = MarketEntry(date: Date(), snapshot: snap)
-            completion(Timeline(entries: [entry], policy: .after(MarketFeed.nextRefresh())))
+            let now = Date()
+            let next = Refresh.nextRefresh(after: now, market: snap?.market)
+            // 자정 · 국내 개장 · 마감에도 다시 그린다 — 갱신이 늦어도 「오늘」이 바뀌면 날짜 꼬리표가 붙는다.
+            let entries = Refresh.entryDates(from: now, until: next, market: snap?.market)
+                .map { MarketEntry(date: $0, snapshot: snap) }
+            completion(Timeline(entries: entries, policy: .after(next)))
         }
     }
 }
@@ -88,20 +92,13 @@ enum Fmt {
         return mark + String(format: "%.2f%%", abs(c))
     }
 
-    static func color(_ c: Double?) -> Color {
-        guard let c, c != 0 else { return .secondary }
+    /// 등락 색. 묵은 값(꼬리표 dim)은 지금 움직임이 아니므로 색을 끈다.
+    static func color(_ c: Double?, dim: Bool = false) -> Color {
+        guard let c, c != 0, !dim else { return .secondary }
         return c > 0 ? up : down
     }
 
-    /// 기준 시각 — 오늘이면 "13:40", 아니면 "11/20 16:08".
-    static func asOf(_ snap: MarketSnapshot) -> String {
-        guard let d = snap.asOf else { return "" }
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "ko_KR")
-        f.timeZone = MarketFeed.kst
-        f.dateFormat = MarketFeed.dayString(d) == MarketFeed.dayString(Date()) ? "HH:mm" : "M/d HH:mm"
-        return f.string(from: d) + (snap.stale ? " · 이전 값" : "")
-    }
+    static func tagColor(_ tag: CellTag) -> Color { tag.late ? .orange : .secondary }
 
     static func signalHead(_ s: SignalSummary) -> String {
         if s.isQuiet { return "오늘 경보·주의 없음" }
@@ -120,11 +117,12 @@ struct MarketWidgetView: View {
 
     var body: some View {
         if let snap = entry.snapshot {
+            // 「지금」은 entry.date — 미리 그려 둔 칸(자정 등)도 그 시각 기준으로 날짜를 단다.
             switch family {
-            case .systemMedium: MediumView(snap: snap)
-            case .accessoryRectangular: LockRectView(snap: snap)
-            case .accessoryInline: LockInlineView(snap: snap)
-            default: SmallView(snap: snap)
+            case .systemMedium: MediumView(snap: snap, now: entry.date)
+            case .accessoryRectangular: LockRectView(snap: snap, now: entry.date)
+            case .accessoryInline: LockInlineView(snap: snap, now: entry.date)
+            default: SmallView(snap: snap, now: entry.date)
             }
         } else {
             VStack(spacing: 4) {
@@ -136,8 +134,10 @@ struct MarketWidgetView: View {
     }
 }
 
+/// 머리 줄 — 국내 장 상태와 값의 날짜(「휴장 · 12/11 마감」). 수집 시각이 아니다.
 private struct Header: View {
     let snap: MarketSnapshot
+    let now: Date
 
     var body: some View {
         HStack(spacing: 4) {
@@ -145,31 +145,45 @@ private struct Header: View {
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(Fmt.brand)
             Spacer(minLength: 2)
-            Text(Fmt.asOf(snap))
+            Text(Labels.header(snap, now: now))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
     }
 }
 
-/// 이름 · 값 · 등락을 두 줄로.
+/// 이름 · 값 · 등락을 두 줄로. 머리 줄과 다른 날의 값이면 이름 옆에 꼬리표(「12/14 마감」).
 private struct QuoteBlock: View {
     let quote: Quote?
     let name: String
+    let snap: MarketSnapshot
+    let now: Date
+    var compact = false
 
     var body: some View {
+        let tag = Labels.visibleTag(quote, snap: snap, now: now)
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 Text(name)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                    .layoutPriority(1)
+                if !tag.isEmpty {
+                    Text(compact ? tag.short : tag.text)
+                        .font(.caption2)
+                        .foregroundStyle(Fmt.tagColor(tag))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
                 Spacer(minLength: 2)
                 Text(Fmt.change(quote?.change))
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Fmt.color(quote?.change))
+                    .foregroundStyle(Fmt.color(quote?.change, dim: tag.dim))
                     .lineLimit(1)
+                    .layoutPriority(2)
             }
             Text(Fmt.value(quote))
                 .font(.subheadline.weight(.semibold))
@@ -206,15 +220,16 @@ private struct SignalLine: View {
 
 struct SmallView: View {
     let snap: MarketSnapshot
+    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Header(snap: snap)
-            QuoteBlock(quote: snap.quote("KOSPI"), name: "코스피")
-            QuoteBlock(quote: snap.quote("KOSDAQ"), name: "코스닥")
-            QuoteBlock(quote: snap.quote("USDKRW"), name: "원·달러")
+            Header(snap: snap, now: now)
+            QuoteBlock(quote: snap.quote("KOSPI"), name: "코스피", snap: snap, now: now, compact: true)
+            QuoteBlock(quote: snap.quote("KOSDAQ"), name: "코스닥", snap: snap, now: now, compact: true)
+            QuoteBlock(quote: snap.quote("USDKRW"), name: "원·달러", snap: snap, now: now, compact: true)
             Spacer(minLength: 0)
-            if let s = snap.signal, !s.isQuiet {
+            if let s = Labels.todaySignal(snap, now: now), !s.isQuiet {
                 HStack(spacing: 4) {
                     Circle().fill(s.alarms > 0 ? Fmt.up : Color.orange).frame(width: 6, height: 6)
                     Text(Fmt.signalHead(s)).font(.caption2.weight(.semibold)).lineLimit(1)
@@ -227,23 +242,24 @@ struct SmallView: View {
 
 struct MediumView: View {
     let snap: MarketSnapshot
+    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Header(snap: snap)
+            Header(snap: snap, now: now)
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 5) {
-                    QuoteBlock(quote: snap.quote("KOSPI"), name: "코스피")
-                    QuoteBlock(quote: snap.quote("KOSDAQ"), name: "코스닥")
-                    QuoteBlock(quote: snap.quote("USDKRW"), name: "원·달러")
+                    QuoteBlock(quote: snap.quote("KOSPI"), name: "코스피", snap: snap, now: now)
+                    QuoteBlock(quote: snap.quote("KOSDAQ"), name: "코스닥", snap: snap, now: now)
+                    QuoteBlock(quote: snap.quote("USDKRW"), name: "원·달러", snap: snap, now: now)
                 }
                 VStack(alignment: .leading, spacing: 5) {
-                    QuoteBlock(quote: snap.quote("SP500"), name: "S&P 500")
-                    QuoteBlock(quote: snap.quote("NASDAQ"), name: "나스닥")
+                    QuoteBlock(quote: snap.quote("SP500"), name: "S&P 500", snap: snap, now: now)
+                    QuoteBlock(quote: snap.quote("NASDAQ"), name: "나스닥", snap: snap, now: now)
                 }
             }
             Spacer(minLength: 0)
-            if let s = snap.signal {
+            if let s = Labels.todaySignal(snap, now: now) {
                 Link(destination: EcomLinks.deepLink(route: s.isQuiet ? nil : s.route)) {
                     SignalLine(signal: s)
                 }
@@ -253,8 +269,10 @@ struct MediumView: View {
     }
 }
 
+/// 잠금 화면엔 머리 줄이 없다 — 오늘이 아닌 값은 줄마다 날짜(「12/11」)를 단다.
 struct LockRectView: View {
     let snap: MarketSnapshot
+    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -266,22 +284,30 @@ struct LockRectView: View {
     }
 
     private func row(_ name: String, _ q: Quote?) -> some View {
-        HStack(spacing: 4) {
+        let tag = Labels.cellTag(q, market: snap.market, now: now)
+        return HStack(spacing: 4) {
             Text(name).font(.caption2).widgetAccentable()
+            if !tag.isEmpty {
+                Text(tag.short).font(.caption2).foregroundStyle(.secondary)
+            }
             Spacer(minLength: 2)
             Text(Fmt.value(q)).font(.caption2.weight(.semibold)).monospacedDigit()
             Text(Fmt.change(q?.change)).font(.caption2).monospacedDigit()
         }
         .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
 }
 
 struct LockInlineView: View {
     let snap: MarketSnapshot
+    let now: Date
 
     var body: some View {
         let k = snap.quote("KOSPI")
-        Text("코스피 \(Fmt.change(k?.change)) · 원·달러 \(Fmt.value(snap.quote("USDKRW")))")
+        let tag = Labels.cellTag(k, market: snap.market, now: now)
+        let day = tag.isEmpty ? "" : " \(tag.short)"
+        Text("코스피\(day) \(Fmt.change(k?.change)) · 원·달러 \(Fmt.value(snap.quote("USDKRW")))")
             .widgetURL(EcomLinks.deepLink())
     }
 }
