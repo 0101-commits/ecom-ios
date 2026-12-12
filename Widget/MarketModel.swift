@@ -237,8 +237,10 @@ enum HomeBundle {
 enum Labels {
     /// 칸 하나의 꼬리표(숨기기 전). 묶음 상태와 값의 날짜를 지금(now)에 댄다.
     /// - 직전 값(kept) → 「직전 값」
-    /// - 오늘이 아닌 날의 값 → 그 장의 마지막 세션이면 「12/11 마감」, 더 앞선 날이면 「12/10 기준」(늦음)
-    /// - 오늘 실시간 · 오늘 날짜만 있는 값 · 오늘 장 마감 뒤에 확인된 값 → 숨김
+    /// - 실시간 기한 안의 값 → 숨김(기준 시각이 한국 자정 앞이어도 — 미국 장 · 원·달러는 자정을 넘는다)
+    /// - 오늘이 아닌 날의 종가 → 그 장의 마지막 세션이면 「12/11 마감」, 더 앞선 날이면 「12/10 기준」(늦음)
+    /// - 오늘이 아닌 날의 장중 값(마감 전 시각) → 12시간 안이면 「23:58 기준」, 넘으면 「12/11 기준」(늦음) — 「마감」이 아니다
+    /// - 오늘 날짜만 있는 값 · 오늘 장 마감 뒤에 확인된 값 → 숨김
     /// - 오늘 장중 시각인데 실시간이 아닌 값 → 「10:04 기준」(늦음, 2시간이 넘으면 등락 색도 끈다)
     static func cellTag(_ q: Quote?, market: MarketState?, now: Date) -> CellTag {
         guard let q, q.value != nil else { return .none }
@@ -246,14 +248,20 @@ enum Labels {
         guard let s = q.asOf, let t = WidgetTime.parseAsOf(s) else {
             return q.state == "stale" ? CellTag(text: "지연", short: "지연", late: true, dim: true) : .none
         }
+        if q.state == "live", isLive(q, now: now) { return .none }
         let day = WidgetTime.dayString(t)
         if day != WidgetTime.dayString(now) {
             let md = WidgetTime.md(t)
+            if !isCloseValue(q.key, asOf: s, at: t) {
+                let age = now.timeIntervalSince(t)
+                guard age < 12 * 3600 else { return CellTag(text: "\(md) 기준", short: md, late: true, dim: true) }
+                let hm = WidgetTime.hm(t)
+                return CellTag(text: "\(hm) 기준", short: hm, late: true, dim: age >= 2 * 3600)
+            }
             return sessionDays(q.key, market: market, now: now).contains(day)
                 ? CellTag(text: "\(md) 마감", short: md, late: false)
                 : CellTag(text: "\(md) 기준", short: md, late: true, dim: true)
         }
-        if q.state == "live", isLive(q, now: now) { return .none }
         if WidgetTime.isDateOnly(s) { return .none }
         if let close = closeAt(q.key, market: market), WidgetTime.dayString(close) == day,
            t >= close, now >= close {
@@ -325,6 +333,17 @@ enum Labels {
         return now <= until
     }
 
+    /// 그날 장을 닫은 값인가. 날짜만 있는 값(묶음이 「마지막 세션 날짜」로 적은 값) = 예.
+    /// 시각이 붙은 국내 지수는 그날 15:30(한국) 뒤에 확인된 값만 종가다(묶음 build_bundles 와 같은 선).
+    /// 시각이 붙은 미국 지수 · 원·달러는 묶음이 실시간일 때만 싣는 장중 시세다 — 종가가 아니다.
+    private static func isCloseValue(_ key: String, asOf s: String, at t: Date) -> Bool {
+        if WidgetTime.isDateOnly(s) { return true }
+        guard isKR(key), let close = WidgetTime.parseDate(WidgetTime.dayString(t) + "T15:30:00+09:00") else {
+            return false
+        }
+        return t >= close
+    }
+
     private static func isKR(_ key: String) -> Bool { key == "KOSPI" || key == "KOSDAQ" }
     private static func isUS(_ key: String) -> Bool { key == "SP500" || key == "NASDAQ" }
 
@@ -368,12 +387,14 @@ enum Refresh {
         return next
     }
 
-    /// 한 번 받은 값으로 미리 그려 둘 시각들 — 지금 · 한국 자정(「오늘」이 바뀐다) · 국내 개장 · 마감.
-    /// 위젯은 entry.date 를 「지금」으로 그리므로, 갱신이 늦어져도 자정이 지나면 날짜 꼬리표가 붙는다.
-    static func entryDates(from now: Date, until next: Date, market: MarketState?) -> [Date] {
+    /// 한 번 받은 값으로 미리 그려 둘 시각들 — 지금 · 한국 자정(「오늘」이 바뀐다) · 국내 개장 · 마감, 앞으로 하루 안.
+    /// 위젯은 entry.date 를 「지금」으로 그린다. 다음 갱신 시각 뒤의 칸도 넣는다 — iOS 가 갱신을 미뤄도(하루 갱신 한도)
+    /// 자정이 지나면 날짜 꼬리표가 붙는다. 갱신이 오면 새 시간표가 이것을 통째로 바꾼다.
+    static func entryDates(from now: Date, market: MarketState?, horizon: TimeInterval = 24 * 3600) -> [Date] {
         var marks = [WidgetTime.nextMidnight(after: now)]
         marks += [market?.kr.openAt, market?.kr.closeAt].compactMap { WidgetTime.parseDate($0) }
-        let inside = Set(marks.filter { $0 > now && $0 < next })
+        let end = now.addingTimeInterval(horizon)
+        let inside = Set(marks.filter { $0 > now && $0 <= end })
         return [now] + inside.sorted()
     }
 

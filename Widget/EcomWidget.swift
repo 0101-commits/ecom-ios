@@ -30,8 +30,8 @@ struct MarketProvider: TimelineProvider {
             let snap = await MarketFeed.load()
             let now = Date()
             let next = Refresh.nextRefresh(after: now, market: snap?.market)
-            // 자정 · 국내 개장 · 마감에도 다시 그린다 — 갱신이 늦어도 「오늘」이 바뀌면 날짜 꼬리표가 붙는다.
-            let entries = Refresh.entryDates(from: now, until: next, market: snap?.market)
+            // 자정 · 국내 개장 · 마감에도 다시 그린다(다음 갱신 뒤 칸 포함) — iOS 가 갱신을 미뤄도 「오늘」이 바뀌면 날짜 꼬리표가 붙는다.
+            let entries = Refresh.entryDates(from: now, market: snap?.market)
                 .map { MarketEntry(date: $0, snapshot: snap) }
             completion(Timeline(entries: entries, policy: .after(next)))
         }

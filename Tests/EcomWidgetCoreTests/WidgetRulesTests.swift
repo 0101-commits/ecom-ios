@@ -201,6 +201,52 @@ final class WidgetRulesTests: XCTestCase {
         XCTAssertEqual(Labels.header(snap, now: at("2026-12-12T21:00:00+09:00")), "휴장 · 12/11 마감 · 이전 값")
     }
 
+    // 2026-12-15(화) 00:05 묶음 — 미국 장중(월요일 세션), 국내 개장 전.
+    func usNightMarket() -> MarketState {
+        MarketState(kr: MarketSession(state: "closed", session: "2026-12-14", openAt: "2026-12-15T09:00:00+09:00",
+                                      closeAt: "2026-12-15T15:30:00+09:00", nextOpen: "2026-12-15T09:00:00+09:00"),
+                    today: "2026-12-15",
+                    us: MarketSession(state: "open", session: "2026-12-14", openAt: "2026-12-14T23:30:00+09:00",
+                                      closeAt: "2026-12-15T06:00:00+09:00", nextOpen: "2026-12-15T23:30:00+09:00"))
+    }
+
+    func testLiveValueAcrossMidnightIsNotAClose() {
+        // 미국 장 · 원·달러 실시간 값의 시각이 한국 자정 앞이어도 지금 값이다 — 「12/14 마감」이 아니다.
+        let m = usNightMarket()
+        let sp = quote("SP500", asOf: "2026-12-14T23:58:00+09:00", state: "live", liveUntil: "2026-12-15T00:13:00+09:00")
+        let fx = quote("USDKRW", asOf: "2026-12-14T23:58:00+09:00", state: "live", liveUntil: "2026-12-15T00:13:00+09:00")
+        let now = at("2026-12-15T00:05:00+09:00")
+        XCTAssertEqual(Labels.cellTag(sp, market: m, now: now), .none)
+        XCTAssertEqual(Labels.cellTag(fx, market: m, now: now), .none)
+        // 실시간 기한이 지나면 그 시각 값 — 여전히 「마감」이 아니다.
+        let later = at("2026-12-15T00:20:00+09:00")
+        XCTAssertEqual(Labels.cellTag(sp, market: m, now: later),
+                       CellTag(text: "23:58 기준", short: "23:58", late: true, dim: false))
+        XCTAssertEqual(Labels.cellTag(fx, market: m, now: later),
+                       CellTag(text: "23:58 기준", short: "23:58", late: true, dim: false))
+        // 잠금 화면 줄도 「12/14」(마감처럼 읽힌다)를 달지 않는다.
+        XCTAssertNotEqual(Labels.cellTag(sp, market: m, now: now).short, "12/14")
+    }
+
+    func testIntradayValueSeenNextDayIsNotAClose() throws {
+        // 금요일 14:00 장중 값(15:30 마감 전)이 토요일에 남아 있으면 「12/11 마감」이 아니라 늦은 값이다.
+        let sat = try snapshot(Self.saturdayHome).market
+        let k = quote("KOSPI", asOf: "2026-12-11T14:00:00+09:00", state: "stale")
+        XCTAssertEqual(Labels.cellTag(k, market: sat, now: at("2026-12-12T09:00:00+09:00")),
+                       CellTag(text: "12/11 기준", short: "12/11", late: true, dim: true))
+        // 12시간 안이면 시각으로(자정 칸).
+        XCTAssertEqual(Labels.cellTag(k, market: sat, now: at("2026-12-12T00:00:00+09:00")),
+                       CellTag(text: "14:00 기준", short: "14:00", late: true, dim: true))
+        // 머리 줄은 그 값을 마감이라 하지 않는다.
+        let snap = MarketSnapshot(quotes: [k], signal: nil, market: sat,
+                                  fetchedAt: at("2026-12-12T09:00:00+09:00"), stale: false)
+        XCTAssertEqual(Labels.header(snap, now: at("2026-12-12T09:00:00+09:00")), "휴장")
+        // 15:30 뒤에 확인된 값은 그날 종가다.
+        let close = quote("KOSPI", asOf: "2026-12-11T15:45:00+09:00", state: "stale")
+        XCTAssertEqual(Labels.cellTag(close, market: sat, now: at("2026-12-12T09:00:00+09:00")),
+                       CellTag(text: "12/11 마감", short: "12/11", late: false))
+    }
+
     // MARK: 경보 · 주의
 
     func testTodaySignalHiddenNextDay() throws {
@@ -254,17 +300,31 @@ final class WidgetRulesTests: XCTestCase {
     func testEntryDatesRedrawAtMidnightAndClose() {
         let none = market(today: "2026-12-12", open: false, session: nil, usSession: "2026-12-11",
                           usOpen: "2026-12-14T23:30:00+09:00", usClose: "2026-12-15T06:00:00+09:00")
-        XCTAssertEqual(Refresh.entryDates(from: at("2026-12-12T22:00:00+09:00"),
-                                          until: at("2026-12-13T01:00:00+09:00"), market: none),
+        XCTAssertEqual(Refresh.entryDates(from: at("2026-12-12T22:00:00+09:00"), market: none),
                        [at("2026-12-12T22:00:00+09:00"), at("2026-12-13T00:00:00+09:00")])
         let open = market(today: "2026-12-15", open: true, session: "2026-12-15", usSession: "2026-12-14",
                           usOpen: "2026-12-15T23:30:00+09:00", usClose: "2026-12-16T06:00:00+09:00")
-        XCTAssertEqual(Refresh.entryDates(from: at("2026-12-15T15:20:00+09:00"),
-                                          until: at("2026-12-15T15:35:00+09:00"), market: open),
-                       [at("2026-12-15T15:20:00+09:00"), at("2026-12-15T15:30:00+09:00")])
-        XCTAssertEqual(Refresh.entryDates(from: at("2026-12-15T10:05:00+09:00"),
-                                          until: at("2026-12-15T10:20:00+09:00"), market: open),
-                       [at("2026-12-15T10:05:00+09:00")])
+        XCTAssertEqual(Refresh.entryDates(from: at("2026-12-15T15:20:00+09:00"), market: open),
+                       [at("2026-12-15T15:20:00+09:00"), at("2026-12-15T15:30:00+09:00"),
+                        at("2026-12-16T00:00:00+09:00")])
+        XCTAssertEqual(Refresh.entryDates(from: at("2026-12-15T10:05:00+09:00"), market: open),
+                       [at("2026-12-15T10:05:00+09:00"), at("2026-12-15T15:30:00+09:00"),
+                        at("2026-12-16T00:00:00+09:00")])
+    }
+
+    func testLateReloadStillDatesFridayOnSaturday() {
+        // 금요일 21:00 에 받고 다음 갱신은 22:00 — iOS 가 갱신을 토요일 아침까지 미뤄도(하루 갱신 한도)
+        // 토요일 자정 칸이 이미 시간표에 있어야 금요일 등락이 「오늘」로 읽히지 않는다.
+        let m = market(today: "2026-12-11", open: true, session: "2026-12-11", usSession: "2026-12-10",
+                       usOpen: "2026-12-11T23:30:00+09:00", usClose: "2026-12-12T06:00:00+09:00")
+        let now = at("2026-12-11T21:00:00+09:00")
+        let next = Refresh.nextRefresh(after: now, market: m)
+        XCTAssertEqual(next, at("2026-12-11T22:00:00+09:00"))
+        let dates = Refresh.entryDates(from: now, market: m)
+        XCTAssertTrue(dates.contains(at("2026-12-12T00:00:00+09:00")), "\(dates)")
+        let snap = MarketSnapshot(quotes: [quote("KOSPI", asOf: "2026-12-11T15:45:00+09:00", state: "prev")],
+                                  signal: nil, market: m, fetchedAt: now, stale: false)
+        XCTAssertEqual(Labels.header(snap, now: dates.last!), "휴장 · 12/11 마감")
     }
 
     // MARK: 저장본
