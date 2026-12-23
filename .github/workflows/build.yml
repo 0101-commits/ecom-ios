@@ -19,7 +19,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Xcode 버전
         run: xcodebuild -version && sw_vers
@@ -99,14 +99,14 @@ jobs:
 
       - name: 빌드 기록 올리기
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: build-log
           path: ${{ runner.temp }}/build.log
           retention-days: 7
 
       - name: .ipa 올리기(작업 결과)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Ecom-ipa
           path: Ecom.ipa
