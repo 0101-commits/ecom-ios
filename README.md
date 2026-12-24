@@ -26,3 +26,7 @@ Mac 없이 GitHub 의 클라우드 Mac 이 만든다(`.github/workflows/build.ym
 
 - 무료 Apple ID 로 서명하면 7일마다 다시 서명해야 한다.
 - 폰 알림은 지금처럼 홈 화면 웹앱이 맡는다. 앱 안 화면에서는 웹 알림이 오지 않는다.
+
+## Swift 로 새로 만드는 앱
+
+`Native/` 폴더에 있습니다. 맥에서 여는 법은 [Native/README.md](Native/README.md).
