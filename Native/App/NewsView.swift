@@ -14,10 +14,11 @@ struct NewsView: View {
                     Block(title: k) {
                         ForEach(items) { h in
                             if let url = h.link {
+                                // Link 안에서는 .primary 도 강조색으로 물들어 글씨색을 직접 정한다
                                 Link(destination: url) {
                                     VStack(alignment: .leading, spacing: 4) {
-                                        Text(h.title).foregroundStyle(.primary).multilineTextAlignment(.leading)
-                                        Text([h.source, Fmt.asOf(h.at)].compactMap { $0 }.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
+                                        Text(h.title).foregroundStyle(Color(.label)).multilineTextAlignment(.leading)
+                                        Text([h.source, Fmt.asOf(h.at)].compactMap { $0 }.joined(separator: ", ")).font(.caption).foregroundStyle(Color(.secondaryLabel))
                                     }
                                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                 }

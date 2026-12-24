@@ -6,7 +6,8 @@ struct MarketView: View {
     var body: some View {
         Loader(title: "시장", load: {
             async let home = Launch.api.home()
-            async let global = Launch.api.global()
+            // 세계 지수만 못 받아도 나머지는 보여 준다
+            async let global = try? Launch.api.global()
             return try await (home, global)
         }) { data in
             let (h, g) = data
@@ -20,7 +21,10 @@ struct MarketView: View {
                 VStack(spacing: 0) { ForEach(h.strip) { QuoteRow(q: $0); if $0.id != h.strip.last?.id { Divider() } } }
             }
             if let t = h.investors?.today { InvestorsCard(day: t, unit: h.investors?.unit ?? "억원") }
-            if let i = g.views.indices, !i.isEmpty {
+            if g == nil {
+                Block(title: "세계 지수") { Text("세계 지수를 받지 못했습니다. 화면을 아래로 당기면 다시 받습니다.").foregroundStyle(.secondary) }
+            }
+            if let i = g?.views.indices, !i.isEmpty {
                 Block(title: "세계 지수") {
                     VStack(spacing: 0) { ForEach(i) { QuoteRow(q: $0); if $0.id != i.last?.id { Divider() } } }
                 }
