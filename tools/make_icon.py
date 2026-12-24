@@ -2,13 +2,20 @@
 
 iOS 앱 아이콘은 투명 부분이 없어야 한다(둥근 모서리는 iOS 가 깎는다).
 쓰는 법: python -I -X utf8 tools/make_icon.py <economic-site 의 ecom-mark.svg 경로>
+Mac: python3 -m venv .venv && .venv/bin/pip install pillow (처음 한 번), 그다음 .venv/bin/python -I -X utf8 tools/make_icon.py <경로>
 """
 import pathlib
 import subprocess
 import sys
 import tempfile
 
-EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+if sys.platform == "darwin":
+    # Mac: 깔려 있는 크롬, 없으면 엣지
+    _MAC = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+            "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"]
+    EDGE = next((p for p in _MAC if pathlib.Path(p).exists()), None) or sys.exit("Google Chrome 이나 Microsoft Edge 를 설치해 주세요")
+else:
+    EDGE = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "App" / "Assets.xcassets" / "AppIcon.appiconset" / "icon-1024.png"
 

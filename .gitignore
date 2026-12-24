@@ -4,3 +4,6 @@ Payload/
 *.ipa
 .DS_Store
 .omc/
+.venv/
+.build/
+.swiftpm/

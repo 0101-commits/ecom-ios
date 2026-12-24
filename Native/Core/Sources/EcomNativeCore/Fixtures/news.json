@@ -1,0 +1,137 @@
+{
+ "asOf": "2026-12-24T15:35:30.922307+09:00",
+ "topics": {
+  "채권": [
+   {
+    "title": "국채선물 하락 출발…미래대응기금發 수급 호재 주시",
+    "source": "news.einfomax.co.kr",
+    "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4451206",
+    "at": "2026-12-24T11:10:00+09:00"
+   },
+   {
+    "title": "자영업자 이자부담 소득 60.9% 육박…비은행권 연체율 급등",
+    "source": "sedaily.com",
+    "url": "https://www.sedaily.com/article/20130634?ref=naver",
+    "at": "2026-12-24T11:01:00+09:00"
+   },
+   {
+    "title": "집값 잡는 긴축의 청구서 … 소비심리 석 달째 후퇴, 가계 살림도 팍팍",
+    "source": "biz.newdaily.co.kr",
+    "url": "https://biz.newdaily.co.kr/site/data/html/2026/12/24/2026122450102.html",
+    "at": "2026-12-24T10:52:00+09:00",
+    "kw": [
+     "집값"
+    ]
+   }
+  ],
+  "외환": [
+   {
+    "title": "[2026 해운·항공 10대 뉴스] 항공은 통합 시대…해운은 항로·선대 재편",
+    "source": "news2day.co.kr",
+    "url": "https://www.news2day.co.kr/article/20261224500149",
+    "at": "2026-12-24T14:00:00+09:00"
+   },
+   {
+    "title": "코스피, 장중 상승세 유지…반도체 우려 일부 해소",
+    "source": "yonhapnewstv.co.kr",
+    "url": "http://www.yonhapnewstv.co.kr/news/MYH20261224121716Rqv",
+    "at": "2026-12-24T12:18:00+09:00",
+    "tags": [
+     "kospi"
+    ]
+   },
+   {
+    "title": "[개장 시황] 성탄절 전야 '산타랠리' 불씨…코스피 5260~5270선 강세, 외...",
+    "source": "businesskorea.co.kr",
+    "url": "https://www.businesskorea.co.kr/news/articleView.html?idxno=284610",
+    "at": "2026-12-24T11:04:00+09:00",
+    "tags": [
+     "kospi"
+    ]
+   }
+  ],
+  "주식": [
+   {
+    "title": "기관 1.3조 '사자'에 코스피 5260선…미래기금 기대감[장중시황]",
+    "source": "news1.kr",
+    "url": "https://www.news1.kr/finance/market-exr/6397925",
+    "at": "2026-12-24T14:30:00+09:00",
+    "tags": [
+     "kospi"
+    ]
+   },
+   {
+    "title": "산타가 와도 짐 싸는 개미·외국인…반나절 만에 1조 팔았다 [fn오후시황...",
+    "source": "fnnews.com",
+    "url": "https://www.fnnews.com/news/202612241255598671",
+    "at": "2026-12-24T12:58:00+09:00"
+   },
+   {
+    "title": "코스피, 장중 상승세 유지…반도체 우려 일부 해소",
+    "source": "yonhapnewstv.co.kr",
+    "url": "http://www.yonhapnewstv.co.kr/news/MYH20261224121716Rqv",
+    "at": "2026-12-24T12:18:00+09:00",
+    "tags": [
+     "kospi"
+    ]
+   }
+  ],
+  "원자재": [
+   {
+    "title": "[신윤우의 외환분석] 올해 산타는 트럼프…원화도 웃을까",
+    "source": "news.einfomax.co.kr",
+    "url": "https://news.einfomax.co.kr/news/articleView.html?idxno=4451177",
+    "at": "2026-12-24T09:56:00+09:00"
+   },
+   {
+    "title": "국제유가 3%대 급락에 항공·화학주 웃나…정유주는 재고 부담",
+    "source": "pinpointnews.co.kr",
+    "url": "https://www.pinpointnews.co.kr/news/articleView.html?idxno=517442",
+    "at": "2026-12-23T19:50:00+09:00",
+    "tags": [
+     "wti"
+    ],
+    "kw": [
+     "국제유"
+    ]
+   },
+   {
+    "title": "12월3주 유가↓, 석유 수요 둔화 및 산유국 증산",
+    "source": "amenews.kr",
+    "url": "http://amenews.kr/news/view.php?idx=69252",
+    "at": "2026-12-23T12:50:00+09:00"
+   }
+  ],
+  "원유": [
+   {
+    "title": "美 원유재고 증가 등에 12월23일 국제유가 하락",
+    "source": "energy-news.co.kr",
+    "url": "https://www.energy-news.co.kr/news/articleView.html?idxno=230871",
+    "at": "2026-12-24T09:34:00+09:00",
+    "tags": [
+     "wti"
+    ],
+    "kw": [
+     "국제유"
+    ]
+   },
+   {
+    "title": "12월3주 유가↓, 석유 수요 둔화 및 산유국 증산",
+    "source": "amenews.kr",
+    "url": "http://amenews.kr/news/view.php?idx=69252",
+    "at": "2026-12-23T12:50:00+09:00"
+   },
+   {
+    "title": "OIL값 '급등' 속...금값 '하락', 은값 '뚝' vs 비트코인 '껑충'",
+    "source": "choicenews.co.kr",
+    "url": "http://www.choicenews.co.kr/news/articleView.html?idxno=174262",
+    "at": "2026-12-23T07:32:00+09:00",
+    "tags": [
+     "gold",
+     "silver",
+     "btc"
+    ]
+   }
+  ]
+ }
+}

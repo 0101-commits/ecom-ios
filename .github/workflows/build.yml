@@ -4,7 +4,7 @@ name: Build IPA
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "tools/**"]
+    paths-ignore: ["**.md", "tools/**", "Native/**", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
 permissions:
@@ -23,6 +23,9 @@ jobs:
 
       - name: Xcode 버전
         run: xcodebuild -version && sw_vers
+
+      - name: 위젯 규칙 시험
+        run: swift test
 
       - name: XcodeGen 설치 · 프로젝트 만들기
         run: |
