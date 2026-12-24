@@ -1,6 +1,7 @@
 import UIKit
 import SwiftUI
 import WidgetKit
+import AppIntents
 
 // MARK: - 시간표
 
@@ -31,6 +32,32 @@ struct MarketProvider: TimelineProvider {
             let entry = MarketEntry(date: Date(), snapshot: snap)
             completion(Timeline(entries: [entry], policy: .after(MarketFeed.nextRefresh())))
         }
+    }
+}
+
+// MARK: - 다시 불러오기
+
+/// 위젯 단추를 누르면 그 자리에서 시세를 다시 받아 저장하고 위젯을 새로 그린다(iOS 17 이상).
+struct RefreshMarketIntent: AppIntent {
+    static var title: LocalizedStringResource = "다시 불러오기"
+    static var openAppWhenRun: Bool = false
+
+    func perform() async throws -> some IntentResult {
+        _ = await MarketFeed.load()
+        WidgetCenter.shared.reloadAllTimelines()
+        return .result()
+    }
+}
+
+private struct RetryButton: View {
+    var body: some View {
+        Button(intent: RefreshMarketIntent()) {
+            Label("다시 불러오기", systemImage: "arrow.clockwise")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(Fmt.brand)
+                .lineLimit(1)
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -127,9 +154,12 @@ struct MarketWidgetView: View {
             default: SmallView(snap: snap)
             }
         } else {
-            VStack(spacing: 4) {
+            VStack(spacing: 6) {
                 Text("ecom").font(.headline)
                 Text("시세를 받지 못했습니다").font(.caption).foregroundStyle(.secondary)
+                if family == .systemSmall || family == .systemMedium {
+                    RetryButton()
+                }
             }
             .widgetURL(EcomLinks.deepLink())
         }
@@ -214,7 +244,9 @@ struct SmallView: View {
             QuoteBlock(quote: snap.quote("KOSDAQ"), name: "코스닥")
             QuoteBlock(quote: snap.quote("USDKRW"), name: "원·달러")
             Spacer(minLength: 0)
-            if let s = snap.signal, !s.isQuiet {
+            if snap.stale {
+                RetryButton()
+            } else if let s = snap.signal, !s.isQuiet {
                 HStack(spacing: 4) {
                     Circle().fill(s.alarms > 0 ? Fmt.up : Color.orange).frame(width: 6, height: 6)
                     Text(Fmt.signalHead(s)).font(.caption2.weight(.semibold)).lineLimit(1)
@@ -243,7 +275,9 @@ struct MediumView: View {
                 }
             }
             Spacer(minLength: 0)
-            if let s = snap.signal {
+            if snap.stale {
+                RetryButton()
+            } else if let s = snap.signal {
                 Link(destination: EcomLinks.deepLink(route: s.isQuiet ? nil : s.route)) {
                     SignalLine(signal: s)
                 }

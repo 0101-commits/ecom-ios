@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md", "tools/**"]
+  pull_request:
+    paths-ignore: ["**.md", "tools/**"]
   workflow_dispatch:
 
 permissions:
@@ -113,6 +115,7 @@ jobs:
           retention-days: 30
 
       - name: 최신판 릴리스에 올리기
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
