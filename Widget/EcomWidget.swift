@@ -40,6 +40,7 @@ struct MarketProvider: TimelineProvider {
 struct EcomWidgetBundle: WidgetBundle {
     var body: some Widget {
         MarketWidget()
+        WatchWidget()
     }
 }
 
