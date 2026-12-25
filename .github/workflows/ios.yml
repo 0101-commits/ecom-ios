@@ -3,9 +3,9 @@ name: iOS
 on:
   push:
     branches: [main]
-    paths: ["Native/**", "App/**", "Widget/**", "Shared/**", "project.yml", ".github/workflows/ios.yml"]
+    paths: ["Native/**", "App/**", "Widget/**", "Shared/**", "project.yml", "tools/xcodegen.sh", ".github/workflows/ios.yml"]
   pull_request:
-    paths: ["Native/**", "App/**", "Widget/**", "Shared/**", "project.yml", ".github/workflows/ios.yml"]
+    paths: ["Native/**", "App/**", "Widget/**", "Shared/**", "project.yml", "tools/xcodegen.sh", ".github/workflows/ios.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,6 +21,8 @@ jobs:
         working-directory: Native
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Core 시험
         run: cd Core && swift test 2>&1 | tail -40; exit ${PIPESTATUS[0]}
       - name: 프로젝트 만들기
@@ -30,6 +32,7 @@ jobs:
       - name: 지금 쓰는 앱(웹 화면과 위젯) 빌드
         working-directory: .
         run: |
+          eval "$(tools/xcodegen.sh)"
           xcodegen generate
           set -o pipefail
           xcodebuild -project Ecom.xcodeproj -scheme Ecom -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|BUILD" 
