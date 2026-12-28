@@ -12,5 +12,9 @@ let package = Package(
                 sources: ["MarketModel.swift"]),
         .testTarget(name: "EcomWidgetCoreTests", dependencies: ["EcomWidgetCore"],
                     path: "Tests/EcomWidgetCoreTests"),
+        // 다른 앱이 부른 주소(ecomapp://)가 ecom 밖으로 새지 않는지 보는 규칙.
+        .target(name: "EcomLinksCore", path: "Shared", sources: ["EcomLinks.swift"]),
+        .testTarget(name: "EcomLinksCoreTests", dependencies: ["EcomLinksCore"],
+                    path: "Tests/EcomLinksCoreTests"),
     ]
 )

@@ -12,9 +12,17 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    container: swift:6.0
+    container: swift:6.0@sha256:2534616661192dcd95b129fa6f6a2b776ec1b3f38e31ef758f20f5b986d4f222
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: 외부 작업 고정 확인
+        run: |
+          # 태그는 나중에 내용이 바뀔 수 있어, 외부 작업은 커밋 번호로만 적는다
+          if grep -nE '^[^#]*uses:' .github/workflows/*.yml | grep -vE 'uses: +(\./|[^ @]+@[0-9a-f]{40}( |$))'; then
+            echo "커밋 번호로 고정하지 않은 외부 작업이 있음"; exit 1
+          fi
       - name: 위젯 규칙 시험
         run: swift --version && swift test

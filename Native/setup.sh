@@ -7,10 +7,8 @@ if ! xcodebuild -version >/dev/null 2>&1; then
   echo "설치했는데도 이 글이 나오면: sudo xcode-select -s /Applications/Xcode.app"
   exit 1
 fi
-if ! command -v xcodegen >/dev/null; then
-  if ! command -v brew >/dev/null; then echo "Homebrew 가 없습니다. https://brew.sh 의 한 줄로 설치한 뒤 다시 실행하세요."; exit 1; fi
-  brew install xcodegen
-fi
+XCODEGEN=$(../tools/xcodegen.sh)
+eval "$XCODEGEN"
 if [ ! -f Config/Local.xcconfig ]; then
   # Xcode 에 Apple ID 로 로그인해 폰에 한 번 설치한 적이 있으면 팀 번호가 인증서에 들어 있다.
   TEAM=$(security find-certificate -c "Apple Development" -p 2>/dev/null | openssl x509 -noout -subject -nameopt multiline 2>/dev/null | sed -n 's/ *organizationalUnitName *= *//p' | head -1 || true)
